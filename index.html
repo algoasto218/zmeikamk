@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Змейка с бонусами</title>
+    <style>
+        /* Основные переменные цветов */
+        :root {
+            --bg-color: #1a1a2e;
+            --game-bg: #16213e;
+            --snake-color: #4CAF50;
+            --food-color: #F44336;
+            --text-color: #EEE;
+            --button-bg: #393e6f;
+            --button-hover: #4a5088;
+            --overlay-bg: rgba(26, 26, 46, 0.9);
+            --settings-bg: #393e6f;
+            --tetris-i: #00ffff;
+            --tetris-j: #0000ff;
+            --tetris-l: #ff7f00;
+            --tetris-o: #ffff00;
+            --tetris-s: #00ff00;
+            --tetris-t: #9400d3;
+            --tetris-z: #ff0000;
+        }
+
+        /* Общие стили */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(255, 255, 255, 0.05) 0%, transparent 20%);
+        }
+
+        header, main, footer {
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+
+        header {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #4CAF50, #2196F3, #9C27B0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+        }
+
+        .score-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 0.5rem 0;
+            font-size: 1.2rem;
+            background-color: var(--settings-bg);
+            padding: 0.5rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        #score, #high-score, #coins {
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        /* Настройки игры */
+        .settings {
+            background-color: var(--settings-bg);
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 0.5rem 0;
+            width: 100%;
+            box-sizing: border-box;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .settings h3 {
+            margin-top: 0;
+            text-align: center;
+            color: #FFD700;
+        }
+
+        .settings-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .color-options, .skin-options {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .color-option, .skin-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .skin-option {
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .color-option:hover, .skin-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected, .skin-option.selected {
+            border-color: white;
+            transform: scale(1.1);
+        }
+
+        /* Игровое поле */
+        .game-container {
+            position: relative;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        canvas {
+            display: block;
+            background-color: var(--game-bg);
+            margin: 0 auto;
+            border: 2px solid #555;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+        }
+
+        /* Оверлеи (пауза, game over) */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--overlay-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border-radius: 5px;
+        }
+
+        .overlay h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Кнопки управления */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            border: none;
+            border-radius: 5px;
+            padding: 0.8rem 1.2rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover, button:focus {
+            background-color: var(--button-hover);
+            outline: 2px solid white;
+            transform: translateY(-2px);
+        }
+
+        /* D-pad для мобильных устройств */
+        .d-pad {
+            display: grid;
+            grid-template-areas:
+                ". up ."
+                "left center right"
+                ". down .";
+            gap: 5px;
+            margin: 1rem auto;
+        }
+
+        .d-pad button {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #up { grid-area: up; }
+        #left { grid-area: left; }
+        #right { grid-area: right; }
+        #down { grid-area: down; }
+        #center { grid-area: center; background-color: transparent; cursor: default; box-shadow: none; }
+        #center:hover { background-color: transparent; transform: none; }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.9rem;
+            margin-top: auto;
+            color: #AAA;
+        }
+
+        /* Анимации */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 0.5s;
+        }
+
+        /* Адаптивность для мобильных */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .score-container {
+                font-size: 1rem;
+            }
+            
+            button {
+                padding: 1rem 1.5rem;
+                font-size: 1.1rem;
+            }
+            
+            .d-pad {
+                margin: 0.5rem auto;
+            }
+            
+            .d-pad button {
+                width: 70px;
+                height: 70px;
+            }
+            
+            .settings-group {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Змейка с бонусами</h1>
+        <div class="score-container">
+            <div>Счёт: <span id="score" aria-live="polite">0</span></div>
+            <div>Рекорд: <span id="high-score">0</span></div>
+            <div>Монеты: <span id="coins">0</span></div>
+        </div>
+    </header>
+    
+    <main>
+        <div class="settings">
+            <h3>Настройки игры</h3>
+            <div class="settings-group">
+                <div>
+                    <h4>Сложность:</h4>
+                    <select id="difficulty">
+                        <option value="easy">Легкая</option>
+                        <option value="medium" selected>Средняя</option>
+                        <option value="hard">Сложная</option>
+                    </select>
+                </div>
+                <div>
+                    <h4>Цвет змейки:</h4>
+                    <div class="color-options">
+                        <div class="color-option selected" data-color="#4CAF50" style="background-color: #4CAF50;"></div>
+                        <div class="color-option" data-color="#2196F3" style="background-color: #2196F3;"></div>
+                        <div class="color-option" data-color="#FFEB3B" style="background-color: #FFEB3B;"></div>
+                        <div class="color-option" data-color="#9C27B0" style="background-color: #9C27B0;"></div>
+                        <div class="color-option" data-color="#FF9800" style="background-color: #FF9800;"></div>
+                    </div>
+                </div>
+                <div>
+                    <h4>Скин змейки:</h4>
+                    <div class="skin-options">
+                        <div class="skin-option selected" data-skin="classic">C</div>
+                        <div class="skin-option" data-skin="rainbow">R</div>
+                        <div class="skin-option" data-skin="zebra">Z</div>
+                        <div class="skin-option" data-skin="gold">G</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-container">
+            <canvas id="game" width="400" height="400"></canvas>
+            
+            <div id="pause-overlay" class="overlay hidden">
+                <h2>Пауза</h2>
+                <button id="resume-btn">Продолжить</button>
+            </div>
+            
+            <div id="gameover-overlay" class="overlay hidden">
+                <h2>Game Over</h2>
+                <div>Вы заработали: <span id="final-coins">0</span> монет</div>
+                <button id="restart-btn">Рестарт</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="pause-btn">Старт/Пауза</button>
+            <button id="reset-btn">Рестарт</button>
+        </div>
+        
+        <div class="d-pad">
+            <button id="up">↑</button>
+            <button id="left">←</button>
+            <div id="center"></div>
+            <button id="right">→</button>
+            <button id="down">↓</button>
+        </div>
+    </main>
+    
+    <footer>
+        Управление: WASD/Стрелки | Пробел - Пауза | R - Рестарт
+    </footer>
+
+    <script>
+        // Константы игры
+        const GRID_SIZE = 20; // Размер сетки (20x20 клеток)
+        const CELL_SIZE = 20; // Размер клетки в пикселях
+        const INITIAL_SPEEDS = {
+            easy: 200,
+            medium: 150,
+            hard: 100
+        };
+        const SPEED_INCREMENT = 2; // На сколько уменьшается интервал при росте счёта
+
+        // Типы еды и их характеристики
+        const FOOD_TYPES = [
+            { type: 'apple', color: '#F44336', score: 1, coins: 1, probability: 0.6 },
+            { type: 'banana', color: '#FFEB3B', score: 2, coins: 2, probability: 0.2 },
+            { type: 'cherry', color: '#E91E63', score: 3, coins: 3, probability: 0.1 },
+            { type: 'diamond', color: '#00BCD4', score: 5, coins: 5, probability: 0.07 },
+            { type: 'crown', color: '#FF9800', score: 10, coins: 10, probability: 0.03 }
+        ];
+
+        // Тетрис-фигуры для фона
+        const TETRIS_SHAPES = [
+            { color: 'var(--tetris-i)', blocks: [{x:0,y:0}, {x:0,y:1}, {x:0,y:2}, {x:0,y:3}] }, // I
+            { color: 'var(--tetris-j)', blocks: [{x:0,y:0}, {x:0,y:1}, {x:0,y:2}, {x:1,y:2}] }, // J
+            { color: 'var(--tetris-l)', blocks: [{x:1,y:0}, {x:1,y:1}, {x:1,y:2}, {x:0,y:2}] }, // L
+            { color: 'var(--tetris-o)', blocks: [{x:0,y:0}, {x:1,y:0}, {x:0,y:1}, {x:1,y:1}] }, // O
+            { color: 'var(--tetris-s)', blocks: [{x:1,y:0}, {x:2,y:0}, {x:0,y:1}, {x:1,y:1}] }, // S
+            { color: 'var(--tetris-t)', blocks: [{x:1,y:0}, {x:0,y:1}, {x:1,y:1}, {x:2,y:1}] }, // T
+            { color: 'var(--tetris-z)', blocks: [{x:0,y:0}, {x:1,y:0}, {x:1,y:1}, {x:2,y:1}] }  // Z
+        ];
+
+        // Элементы DOM
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('high-score');
+        const coinsElement = document.getElementById('coins');
+        const finalCoinsElement = document.getElementById('final-coins');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const gameoverOverlay = document.getElementById('gameover-overlay');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const resumeBtn = document.getElementById('resume-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const upBtn = document.getElementById('up');
+        const downBtn = document.getElementById('down');
+        const leftBtn = document.getElementById('left');
+        const rightBtn = document.getElementById('right');
+        const difficultySelect = document.getElementById('difficulty');
+        const colorOptions = document.querySelectorAll('.color-option');
+        const skinOptions = document.querySelectorAll('.skin-option');
+
+        // Состояние игры
+        let snake = []; // Массив сегментов змейки {x, y}
+        let food = { x: 0, y: 0, type: 'apple' }; // Позиция и тип еды
+        let direction = 'right'; // Текущее направление
+        let nextDirection = 'right'; // Следующее направление (для предотвращения "разворота")
+        let score = 0;
+        let highScore = 0;
+        let coins = 0;
+        let gameInterval = null;
+        let gameSpeed = INITIAL_SPEEDS.medium;
+        let isPaused = false;
+        let isGameOver = false;
+        let snakeColor = '#4CAF50'; // Цвет змейки по умолчанию
+        let snakeSkin = 'classic'; // Скин змейки по умолчанию
+        let difficulty = 'medium'; // Сложность по умолчанию
+        let tetrisShapes = []; // Массив тетрис-фигур для фона
+
+        // Инициализация игры
+        function initGame() {
+            // Загрузка рекорда из localStorage
+            highScore = parseInt(localStorage.getItem('snakeHighScore')) || 0;
+            highScoreElement.textContent = highScore;
+            
+            // Загрузка монет из localStorage
+            coins = parseInt(localStorage.getItem('snakeCoins')) || 0;
+            coinsElement.textContent = coins;
+            
+            // Загрузка настроек из localStorage
+            const savedDifficulty = localStorage.getItem('snakeDifficulty');
+            const savedColor = localStorage.getItem('snakeColor');
+            const savedSkin = localStorage.getItem('snakeSkin');
+            
+            if (savedDifficulty) {
+                difficulty = savedDifficulty;
+                difficultySelect.value = difficulty;
+            }
+            
+            if (savedColor) {
+                snakeColor = savedColor;
+                // Обновляем выбранный цвет в интерфейсе
+                colorOptions.forEach(option => {
+                    if (option.dataset.color === savedColor) {
+                        option.classList.add('selected');
+                    } else {
+                        option.classList.remove('selected');
+                    }
+                });
+            }
+            
+            if (savedSkin) {
+                snakeSkin = savedSkin;
+                // Обновляем выбранный скин в интерфейсе
+                skinOptions.forEach(option => {
+                    if (option.dataset.skin === savedSkin) {
+                        option.classList.add('selected');
+                    } else {
+                        option.classList.remove('selected');
+                    }
+                });
+            }
+            
+            // Установка скорости в зависимости от сложности
+            gameSpeed = INITIAL_SPEEDS[difficulty];
+            
+            // Начальная позиция змейки (3 сегмента по центру)
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            
+            // Генерация первой еды
+            generateFood();
+            
+            // Генерация тетрис-фигур для фона
+            generateTetrisShapes();
+            
+            // Сброс состояния
+            score = 0;
+            scoreElement.textContent = score;
+            direction = 'right';
+            nextDirection = 'right';
+            isPaused = false;
+            isGameOver = false;
+            
+            // Скрытие оверлеев
+            pauseOverlay.classList.add('hidden');
+            gameoverOverlay.classList.add('hidden');
+            
+            // Очистка предыдущего интервала
+            if (gameInterval) {
+                clearInterval(gameInterval);
+            }
+            
+            // Запуск игрового цикла
+            gameInterval = setInterval(gameLoop, gameSpeed);
+            
+            // Первая отрисовка
+            draw();
+        }
+
+        // Генерация тетрис-фигур для фона
+        function generateTetrisShapes() {
+            tetrisShapes = [];
+            
+            // Создаем 5-7 случайных фигур
+            const numShapes = 5 + Math.floor(Math.random() * 3);
+            
+            for (let i = 0; i < numShapes; i++) {
+                const shape = TETRIS_SHAPES[Math.floor(Math.random() * TETRIS_SHAPES.length)];
+                const x = Math.floor(Math.random() * (GRID_SIZE - 4));
+                const y = Math.floor(Math.random() * (GRID_SIZE - 4));
+                
+                // Копируем фигуру и сдвигаем ее в случайное положение
+                const placedShape = {
+                    color: shape.color,
+                    blocks: shape.blocks.map(block => ({
+                        x: block.x + x,
+                        y: block.y + y
+                    }))
+                };
+                
+                tetrisShapes.push(placedShape);
+            }
+        }
+
+        // Генерация еды в случайной позиции
+        function generateFood() {
+            let newFood;
+            let isFoodOnSnake;
+            
+            // Выбираем тип еды на основе вероятности
+            let randomValue = Math.random();
+            let cumulativeProbability = 0;
+            let selectedType = FOOD_TYPES[0];
+            
+            for (const type of FOOD_TYPES) {
+                cumulativeProbability += type.probability;
+                if (randomValue <= cumulativeProbability) {
+                    selectedType = type;
+                    break;
+                }
+            }
+            
+            // Генерируем еду, пока не найдём позицию, не занятую змейкой
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * GRID_SIZE),
+                    y: Math.floor(Math.random() * GRID_SIZE),
+                    type: selectedType.type,
+                    color: selectedType.color,
+                    score: selectedType.score,
+                    coins: selectedType.coins
+                };
+                
+                isFoodOnSnake = snake.some(segment => 
+                    segment.x === newFood.x && segment.y === newFood.y
+                );
+            } while (isFoodOnSnake);
+            
+            food = newFood;
+        }
+
+        // Основной игровой цикл
+        function gameLoop() {
+            if (isPaused || isGameOver) return;
+            
+            // Обновляем направление
+            direction = nextDirection;
+            
+            // Сохраняем текущую голову
+            const head = { ...snake[0] };
+            
+            // Двигаем голову в текущем направлении
+            switch (direction) {
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+                case 'left': head.x--; break;
+                case 'right': head.x++; break;
+            }
+            
+            // Проверка столкновения с границами
+            if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+                gameOver();
+                return;
+            }
+            
+            // Проверка столкновения с собой
+            if (snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+                gameOver();
+                return;
+            }
+            
+            // Добавляем новую голову
+            snake.unshift(head);
+            
+            // Проверка, съела ли змейка еду
+            if (head.x === food.x && head.y === food.y) {
+                // Находим тип еды для получения очков и монет
+                const foodType = FOOD_TYPES.find(t => t.type === food.type) || FOOD_TYPES[0];
+                
+                // Увеличиваем счёт
+                score += foodType.score;
+                scoreElement.textContent = score;
+                
+                // Добавляем монеты
+                coins += foodType.coins;
+                coinsElement.textContent = coins;
+                localStorage.setItem('snakeCoins', coins);
+                
+                // Анимация
+                coinsElement.classList.add('pulse');
+                setTimeout(() => coinsElement.classList.remove('pulse'), 500);
+                
+                // Обновляем рекорд
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreElement.textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+                
+                // Увеличиваем скорость (но не ниже минимального значения)
+                if (gameSpeed > 50) {
+                    gameSpeed -= SPEED_INCREMENT;
+                    clearInterval(gameInterval);
+                    gameInterval = setInterval(gameLoop, gameSpeed);
+                }
+                
+                // Генерируем новую еду
+                generateFood();
+            } else {
+                // Если еды не было, удаляем хвост
+                snake.pop();
+            }
+            
+            // Отрисовываем новое состояние
+            draw();
+        }
+
+        // Отрисовка игры
+        function draw() {
+            // Очистка canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Отрисовка фона в стиле тетриса
+            drawTetrisBackground();
+            
+            // Отрисовка змейки
+            drawSnake();
+            
+            // Отрисовка еды
+            drawFood();
+        }
+
+        // Отрисовка фона в стиле тетриса
+        function drawTetrisBackground() {
+            // Рисуем сетку
+            ctx.strokeStyle = '#2a2a4a';
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    ctx.strokeRect(i * CELL_SIZE, j * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                }
+            }
+            
+            // Рисуем тетрис-фигуры
+            tetrisShapes.forEach(shape => {
+                ctx.fillStyle = shape.color;
+                shape.blocks.forEach(block => {
+                    ctx.fillRect(
+                        block.x * CELL_SIZE, 
+                        block.y * CELL_SIZE, 
+                        CELL_SIZE, 
+                        CELL_SIZE
+                    );
+                    
+                    // Добавляем свечение
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(
+                        block.x * CELL_SIZE, 
+                        block.y * CELL_SIZE, 
+                        CELL_SIZE, 
+                        CELL_SIZE
+                    );
+                });
+            });
+        }
+
+        // Отрисовка змейки в зависимости от выбранного скина
+        function drawSnake() {
+            snake.forEach((segment, index) => {
+                let color;
+                
+                switch (snakeSkin) {
+                    case 'rainbow':
+                        // Радужный эффект
+                        const hue = (index * 20) % 360;
+                        color = `hsl(${hue}, 100%, 50%)`;
+                        break;
+                    case 'zebra':
+                        // Зебровый эффект
+                        color = index % 2 === 0 ? snakeColor : '#FFFFFF';
+                        break;
+                    case 'gold':
+                        // Золотой эффект
+                        color = index === 0 ? '#FFD700' : '#FFEA00';
+                        break;
+                    default:
+                        // Классический скин
+                        color = snakeColor;
+                }
+                
+                ctx.fillStyle = color;
+                ctx.fillRect(
+                    segment.x * CELL_SIZE, 
+                    segment.y * CELL_SIZE, 
+                    CELL_SIZE, 
+                    CELL_SIZE
+                );
+                
+                // Добавляем свечение для головы
+                if (index === 0) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(
+                        segment.x * CELL_SIZE, 
+                        segment.y * CELL_SIZE, 
+                        CELL_SIZE, 
+                        CELL_SIZE
+                    );
+                }
+            });
+        }
+
+        // Отрисовка еды в зависимости от типа
+        function drawFood() {
+            ctx.fillStyle = food.color;
+            ctx.fillRect(
+                food.x * CELL_SIZE, 
+                food.y * CELL_SIZE, 
+                CELL_SIZE, 
+                CELL_SIZE
+            );
+            
+            // Добавляем свечение для еды
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(
+                food.x * CELL_SIZE, 
+                food.y * CELL_SIZE, 
+                CELL_SIZE, 
+                CELL_SIZE
+            );
+            
+            // Рисуем значок в зависимости от типа еды
+            ctx.fillStyle = '#FFF';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            switch (food.type) {
+                case 'apple':
+                    ctx.fillText('🍎', food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + CELL_SIZE/2);
+                    break;
+                case 'banana':
+                    ctx.fillText('🍌', food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + CELL_SIZE/2);
+                    break;
+                case 'cherry':
+                    ctx.fillText('🍒', food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + CELL_SIZE/2);
+                    break;
+                case 'diamond':
+                    ctx.fillText('💎', food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + CELL_SIZE/2);
+                    break;
+                case 'crown':
+                    ctx.fillText('👑', food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + CELL_SIZE/2);
+                    break;
+            }
+        }
+
+        // Обработка окончания игры
+        function gameOver() {
+            isGameOver = true;
+            finalCoinsElement.textContent = coins;
+            gameoverOverlay.classList.remove('hidden');
+            clearInterval(gameInterval);
+        }
+
+        // Пауза/продолжение игры
+        function togglePause() {
+            isPaused = !isPaused;
+            
+            if (isPaused) {
+                pauseOverlay.classList.remove('hidden');
+                clearInterval(gameInterval);
+            } else {
+                pauseOverlay.classList.add('hidden');
+                gameInterval = setInterval(gameLoop, gameSpeed);
+            }
+        }
+
+        // Обработка нажатий клавиш
+        function handleKeyDown(e) {
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                case 'ц':
+                case 'Ц':
+                    if (direction !== 'down') nextDirection = 'up';
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                case 'ы':
+                case 'Ы':
+                    if (direction !== 'up') nextDirection = 'down';
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                case 'ф':
+                case 'Ф':
+                    if (direction !== 'right') nextDirection = 'left';
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                case 'в':
+                case 'В':
+                    if (direction !== 'left') nextDirection = 'right';
+                    break;
+                case ' ':
+                    togglePause();
+                    break;
+                case 'r':
+                case 'R':
+                case 'к':
+                case 'К':
+                    initGame();
+                    break;
+            }
+        }
+
+        // Изменение сложности игры
+        function changeDifficulty() {
+            difficulty = difficultySelect.value;
+            localStorage.setItem('snakeDifficulty', difficulty);
+            initGame();
+        }
+
+        // Изменение цвета змейки
+        function changeColor(event) {
+            const color = event.target.dataset.color;
+            if (!color) return;
+            
+            snakeColor = color;
+            localStorage.setItem('snakeColor', color);
+            
+            // Обновляем выбор в интерфейсе
+            colorOptions.forEach(option => {
+                if (option.dataset.color === color) {
+                    option.classList.add('selected');
+                } else {
+                    option.classList.remove('selected');
+                }
+            });
+            
+            // Перерисовываем игру, если она активна
+            if (!isGameOver) {
+                draw();
+            }
+        }
+
+        // Изменение скина змейки
+        function changeSkin(event) {
+            const skin = event.target.dataset.skin;
+            if (!skin) return;
+            
+            snakeSkin = skin;
+            localStorage.setItem('snakeSkin', skin);
+            
+            // Обновляем выбор в интерфейсе
+            skinOptions.forEach(option => {
+                if (option.dataset.skin === skin) {
+                    option.classList.add('selected');
+                } else {
+                    option.classList.remove('selected');
+                }
+            });
+            
+            // Перерисовываем игру, если она активна
+            if (!isGameOver) {
+                draw();
+            }
+        }
+
+        // Назначение обработчиков событий
+        document.addEventListener('keydown', handleKeyDown);
+        
+        pauseBtn.addEventListener('click', togglePause);
+        resetBtn.addEventListener('click', initGame);
+        resumeBtn.addEventListener('click', togglePause);
+        restartBtn.addEventListener('click', initGame);
+        difficultySelect.addEventListener('change', changeDifficulty);
+        
+        colorOptions.forEach(option => {
+            option.addEventListener('click', changeColor);
+        });
+        
+        skinOptions.forEach(option => {
+            option.addEventListener('click', changeSkin);
+        });
+        
+        // Обработчики для кнопок направления
+        upBtn.addEventListener('click', () => {
+            if (direction !== 'down') nextDirection = 'up';
+        });
+        
+        downBtn.addEventListener('click', () => {
+            if (direction !== 'up') nextDirection = 'down';
+        });
+        
+        leftBtn.addEventListener('click', () => {
+            if (direction !== 'right') nextDirection = 'left';
+        });
+        
+        rightBtn.addEventListener('click', () => {
+            if (direction !== 'left') nextDirection = 'right';
+        });
+
+        // Запуск игры при загрузке
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
